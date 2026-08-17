@@ -53,6 +53,41 @@ def predict():
             "error": str(e)
         }), 400
 
+@app.route("/v1/predictbatch", methods=["POST"])
+def predict_batch():
+    try:
+        if "file" not in request.files:
+            return jsonify({
+                "error": "No file provided"
+            }), 400
 
+        file = request.files["file"]
+
+        batch_df = pd.read_csv(file)
+    
+        categorical_features = [c for c in ['Product_Sugar_Content', 'Store_Size', 'Store_Location_City_Type', 'Store_Type', 'Product_Id_char', 'Product_Type_Category'] if c in batch_df.columns]
+
+# Apply the same preprocessing used for single predictions
+        input_df = pd.get_dummies(
+            batch_df,
+            columns=categorical_features,
+            drop_first=True
+        )
+
+        input_df = input_df.reindex(
+            columns=feature_columns,
+            fill_value=0
+        )
+
+        predictions = model.predict(input_df)
+
+        return jsonify({
+            "predictions": predictions.tolist()
+        })
+
+    except Exception as e:
+        return jsonify({
+            "error": str(e)
+        }), 400
 if __name__ == "__main__":
     app.run(host="0.0.0.0", port=7860)
